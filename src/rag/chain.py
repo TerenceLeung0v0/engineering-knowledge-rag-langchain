@@ -100,6 +100,12 @@ def _answer_or_refuse(
         _dbg(f"refusal_reason = {state.get('refusal_reason')}")
         return normalize_answer_for_cli(state.get("answer", REFUSAL_TEXT))
 
+    # Fail closed: retrieval-stage refusals carry status="refuse" without
+    # skip_llm, so only an admitted (ok) state may reach the LLM.
+    if not _is_status(state, RetrievalStatusEnum.OK.value):
+        _dbg(f"refusal_reason = {state.get('refusal_reason')}")
+        return normalize_answer_for_cli(REFUSAL_TEXT)
+
     try:
         raw = (RAG_PROMPT | llm | StrOutputParser()).invoke({
             "input": state.get("input", ""),
